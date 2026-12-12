@@ -208,6 +208,14 @@ function Home() {
               : lastScale(rows, quote, currency))
           : spotUsd;
   const fx = lastScale(rows, quote, currency);
+  const displayScale =
+    currency === "USD"
+      ? 1
+      : currency === "CAD" && spotUsd > 0 && spotCad > 0
+        ? spotCad / spotUsd
+        : currency === "XAU" && liveGold > 0
+          ? 1 / liveGold
+          : fx;
   const liveDayChange = dayOverDay(spot, currency, quote, rows);
   const cheapDays = useMemo(() => {
     const tNow = last?.t ?? 0;
@@ -552,7 +560,7 @@ function Home() {
 
         <CheapBitcoin usd={spotUsd} rows={rows} />
 
-        <BreakLaw rows={rows} currency={currency} scale={fx} />
+        <BreakLaw rows={rows} currency={currency} scale={displayScale} spotUsd={spotUsd} />
 
         <NatureLaws />
 
