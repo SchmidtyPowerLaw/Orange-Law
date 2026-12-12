@@ -6,6 +6,7 @@ import {
   CHECKPOINT_USD,
   CURVE_BREAK_DR2,
   readBreakLaw,
+  withLiveSpot,
 } from "@/lib/break-law";
 import { isoFromDay } from "@/lib/powerlaw";
 
@@ -69,12 +70,18 @@ export function BreakLaw({
   rows,
   currency,
   scale,
+  spotUsd,
 }: {
   rows: HistoryRow[];
   currency: Currency;
   scale: number;
+  spotUsd: number;
 }) {
-  const reading = useMemo(() => readBreakLaw(rows), [rows]);
+  const base = useMemo(() => readBreakLaw(rows), [rows]);
+  const reading = useMemo(
+    () => (base ? withLiveSpot(base, rows, spotUsd) : null),
+    [base, rows, spotUsd],
+  );
   if (!reading) return null;
   const peak = reading.latestPeak;
   const peakPct = peak ? Math.max(0, Math.min(100, (peak.ratio / 2) * 100)) : 0;
@@ -103,8 +110,11 @@ export function BreakLaw({
         <Condition n={1} title="Stuck under the old floor">
           <p className="mt-2 max-w-3xl text-sm text-muted-foreground">
             The popular floor is about 40% of trend,{" "}
-            {money(reading.oldFloorUsd, currency, scale)} today. A year under it, without the
-            usual recovery, is the first break he counts. This run is{" "}
+            {money(reading.oldFloorUsd, currency, scale)} today. Live price is{" "}
+            {money(reading.priceUsd, currency, scale)},{" "}
+            {reading.priceUsd < reading.oldFloorUsd ? "under" : "above"} that floor by{" "}
+            {money(Math.abs(reading.oldFloorUsd - reading.priceUsd), currency, scale)}. A year
+            under it, without the usual recovery, is the first break he counts. This run is{" "}
             {reading.oldFloor.days.toLocaleString("en-CA")} day
             {reading.oldFloor.days === 1 ? "" : "s"}
             {reading.oldFloor.sinceT != null
