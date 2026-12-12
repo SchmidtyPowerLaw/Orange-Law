@@ -9,6 +9,7 @@ import { NatureLaws } from "@/components/nature-laws";
 import { TrillionRace } from "@/components/trillion-race";
 import { StocksOrBitcoin } from "@/components/stocks-or-bitcoin";
 import { CheapBitcoin } from "@/components/cheap-bitcoin";
+import { BreakLaw } from "@/components/break-law";
 import { CurveFilm } from "@/components/curve-film";
 import { StackProjection } from "@/components/stack-projection";
 import { TrezorCustody } from "@/components/trezor-custody";
@@ -550,6 +551,8 @@ function Home() {
         ) : null}
 
         <CheapBitcoin usd={spotUsd} rows={rows} />
+
+        <BreakLaw rows={rows} currency={currency} scale={fx} />
 
         <NatureLaws />
 
