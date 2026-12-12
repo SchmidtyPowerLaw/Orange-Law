@@ -27,9 +27,9 @@ function Meter({
   const color = fill >= 80 ? "#ff4b6a" : fill >= 40 ? "#ff8a3d" : "#ff5a12";
   return (
     <div>
-      <div className="mb-1.5 flex items-baseline justify-between gap-3 text-xs">
-        <span className="text-muted-foreground">{label}</span>
-        <span className="font-mono tabular-nums text-foreground">{right}</span>
+      <div className="mb-1.5 flex flex-wrap items-baseline justify-between gap-x-3 gap-y-0.5 text-xs">
+        <span className="min-w-0 text-muted-foreground">{label}</span>
+        <span className="shrink-0 font-mono tabular-nums text-foreground">{right}</span>
       </div>
       <div
         className="h-3 overflow-hidden rounded-full bg-card"
@@ -58,9 +58,13 @@ function Condition({
   children: ReactNode;
 }) {
   return (
-    <div className="rounded-lg bg-raised px-4 py-5 md:px-5">
-      <p className="text-xs font-medium uppercase tracking-[0.18em] text-primary">Condition {n}</p>
-      <h3 className="mt-1.5 font-display text-lg text-foreground">{title}</h3>
+    <div className="min-w-0 rounded-lg bg-raised px-3 py-4 sm:px-4 sm:py-5 md:px-5">
+      <p className="text-xs font-medium uppercase tracking-[0.14em] text-primary sm:tracking-[0.18em]">
+        Condition {n}
+      </p>
+      <h3 className="mt-1.5 text-pretty font-display text-base leading-snug text-foreground sm:text-lg">
+        {title}
+      </h3>
       {children}
     </div>
   );
@@ -87,11 +91,11 @@ export function BreakLaw({
   const peakPct = peak ? Math.max(0, Math.min(100, (peak.ratio / 2) * 100)) : 0;
 
   return (
-    <section className="min-w-0 rounded-xl bg-card p-5 shadow-[var(--shadow-border)] md:p-6">
-      <p className="text-xs font-medium uppercase tracking-[0.16em] text-muted-foreground">
+    <section className="min-w-0 overflow-hidden rounded-xl bg-card p-3 shadow-[var(--shadow-border)] sm:p-5 md:p-6">
+      <p className="text-xs font-medium uppercase tracking-[0.14em] text-muted-foreground sm:tracking-[0.16em]">
         Giovanni, 6 Dec 2026
       </p>
-      <h2 className="mt-2 font-display text-2xl text-foreground">
+      <h2 className="mt-2 text-pretty font-display text-xl leading-tight text-foreground sm:text-2xl">
         What would it take to break the power law?
       </h2>
       <p className="mt-2 max-w-3xl text-sm leading-relaxed text-muted-foreground">
@@ -106,7 +110,7 @@ export function BreakLaw({
         price is a deep print, not a once-in-180-years event. Four watches follow.
       </p>
 
-      <div className="mt-8 flex flex-col gap-8 md:gap-10">
+      <div className="mt-6 flex flex-col gap-6 sm:mt-8 sm:gap-8 md:gap-10">
         <Condition n={1} title="Stuck under the old floor">
           <p className="mt-2 max-w-3xl text-sm text-muted-foreground">
             The popular floor is about 40% of trend,{" "}
@@ -167,17 +171,19 @@ export function BreakLaw({
               <div
                 className="absolute top-1/2 size-3.5 -translate-x-1/2 -translate-y-1/2 rounded-full border-2 border-background"
                 style={{
-                  left: `${peakPct}%`,
+                  left: `clamp(8px, ${peakPct}%, calc(100% - 8px))`,
                   background: peak.ratio >= 1 ? "#5dff7a" : "#ff4b6a",
                 }}
               />
             ) : null}
           </div>
-          <div className="mt-1 flex justify-between font-mono text-[10px] text-muted-foreground">
+          <div className="mt-1.5 flex justify-between font-mono text-[10px] text-muted-foreground">
             <span>0×</span>
-            <span>Trend · a miss is left of this line</span>
             <span>2×</span>
           </div>
+          <p className="mt-1 text-[11px] leading-snug text-muted-foreground">
+            A miss sits left of the center line. The line is the trend.
+          </p>
           <ul className="mt-3 flex flex-wrap gap-x-4 gap-y-1 font-mono text-[11px] text-muted-foreground">
             {reading.peaks.map((item) => (
               <li key={item.t} className={item.ratio >= 1 ? "text-foreground" : "text-[#ff4b6a]"}>
@@ -223,7 +229,7 @@ export function BreakLaw({
         </Condition>
       </div>
 
-      <p className="mt-8 text-[11px] text-muted-foreground">
+      <p className="mt-6 break-words text-[11px] leading-relaxed text-muted-foreground sm:mt-8">
         Source:{" "}
         <a
           className="underline decoration-primary/50 underline-offset-2 hover:text-foreground"
