@@ -1,4 +1,4 @@
-import { useMemo } from "react";
+import { useMemo, type ReactNode } from "react";
 import { formatDay, formatPrice, type Currency } from "@/lib/format";
 import type { HistoryRow } from "@/lib/history";
 import {
@@ -31,7 +31,7 @@ function Meter({
         <span className="font-mono tabular-nums text-foreground">{right}</span>
       </div>
       <div
-        className="h-3 overflow-hidden rounded-full bg-raised"
+        className="h-3 overflow-hidden rounded-full bg-card"
         role="meter"
         aria-valuemin={0}
         aria-valuemax={100}
@@ -43,6 +43,24 @@ function Meter({
           style={{ width: `${fill}%`, background: color, minWidth: fill > 0 ? 6 : 0 }}
         />
       </div>
+    </div>
+  );
+}
+
+function Condition({
+  n,
+  title,
+  children,
+}: {
+  n: number;
+  title: string;
+  children: ReactNode;
+}) {
+  return (
+    <div className="rounded-lg bg-raised px-4 py-5 md:px-5">
+      <p className="text-xs font-medium uppercase tracking-[0.18em] text-primary">Condition {n}</p>
+      <h3 className="mt-1.5 font-display text-lg text-foreground">{title}</h3>
+      {children}
     </div>
   );
 }
@@ -78,13 +96,12 @@ export function BreakLaw({
         {money(reading.fairUsd, currency, scale)}), about{" "}
         <span className="font-mono text-foreground">{reading.z.toFixed(1)}σ</span> on this model.
         His −4.2σ uses a volatility that shrinks over time. This fit keeps one σ, so the same
-        price is a deep print, not a once-in-180-years event.
+        price is a deep print, not a once-in-180-years event. Four watches follow.
       </p>
 
-      <div className="mt-6 grid gap-6">
-        <div>
-          <h3 className="font-display text-lg text-foreground">Stuck under the old floor</h3>
-          <p className="mt-1 max-w-3xl text-sm text-muted-foreground">
+      <div className="mt-8 flex flex-col gap-8 md:gap-10">
+        <Condition n={1} title="Stuck under the old floor">
+          <p className="mt-2 max-w-3xl text-sm text-muted-foreground">
             The popular floor is about 40% of trend,{" "}
             {money(reading.oldFloorUsd, currency, scale)} today. A year under it, without the
             usual recovery, is the first break he counts. This run is{" "}
@@ -95,15 +112,15 @@ export function BreakLaw({
               : ""}
             .
           </p>
-          <div className="mt-3">
+          <div className="mt-4">
             <Meter
               pct={reading.oldFloor.pct}
               label={`Toward ${BREAK_YEAR_DAYS} days`}
               right={`${reading.oldFloor.pct.toFixed(0)}% of a year`}
             />
           </div>
-          <p className="mt-3 text-sm text-muted-foreground">
-            This chart’s own floor is −2σ, about{" "}
+          <p className="mt-4 text-sm text-muted-foreground">
+            Same watch, stricter line. This chart’s own floor is −2σ, about{" "}
             {money(reading.modelFloorUsd, currency, scale)}, near 25% of trend. Price is{" "}
             {reading.modelFloor.days > 0 ? "under" : "still above"} it
             {reading.modelFloor.days > 0
@@ -122,18 +139,15 @@ export function BreakLaw({
               }
             />
           </div>
-        </div>
+        </Condition>
 
-        <div>
-          <h3 className="font-display text-lg text-foreground">
-            A cycle peak that misses the trend
-          </h3>
-          <p className="mt-1 max-w-3xl text-sm text-muted-foreground">
+        <Condition n={2} title="A cycle peak that misses the trend">
+          <p className="mt-2 max-w-3xl text-sm text-muted-foreground">
             {peak
               ? `The latest cycle high, ${formatDay(peak.t)}, was ${peak.ratio.toFixed(2)}× trend. It cleared the line. A miss would be the first.`
               : "No cycle peak in the series yet."}
           </p>
-          <div className="relative mt-4 h-3 rounded-full bg-raised">
+          <div className="relative mt-4 h-3 rounded-full bg-card">
             <div
               className="absolute inset-y-0 left-0 rounded-l-full bg-[#ff4b6a]/35"
               style={{ width: "50%" }}
@@ -161,29 +175,27 @@ export function BreakLaw({
               </li>
             ))}
           </ul>
-        </div>
+        </Condition>
 
-        <div>
-          <h3 className="font-display text-lg text-foreground">The exponent bends</h3>
-          <p className="mt-1 max-w-3xl text-sm text-muted-foreground">
+        <Condition n={3} title="The exponent bends">
+          <p className="mt-2 max-w-3xl text-sm text-muted-foreground">
             A curve fitted to the same days lifts R² by {reading.deltaR2.toFixed(4)}, from{" "}
             {reading.r2.toFixed(3)} to {reading.r2Curve.toFixed(3)}. The fitted slope is{" "}
             {reading.beta.toFixed(2)}, against 5.69 in the published line. Calling the law broken
             would take about {CURVE_BREAK_DR2.toFixed(2)} extra R², enough to change the story
             rather than a bend still inside the noise.
           </p>
-          <div className="mt-3">
+          <div className="mt-4">
             <Meter
               pct={reading.curvePct}
               label="Toward a curve that replaces the line"
               right={`${reading.curvePct.toFixed(0)}%`}
             />
           </div>
-        </div>
+        </Condition>
 
-        <div>
-          <h3 className="font-display text-lg text-foreground">His one-year checkpoint</h3>
-          <p className="mt-1 max-w-3xl text-sm text-muted-foreground">
+        <Condition n={4} title="Still cheap a year from his post">
+          <p className="mt-2 max-w-3xl text-sm text-muted-foreground">
             Still under about {money(CHECKPOINT_USD, currency, scale)} on{" "}
             {formatDay(reading.checkpointT)} would be his first serious evidence. That date is{" "}
             {Math.max(0, reading.checkpointT - reading.t).toLocaleString("en-CA")} days out. On
@@ -191,17 +203,17 @@ export function BreakLaw({
             higher than the ~$118k center of his own range, because the two fits are not the same
             number.
           </p>
-          <div className="mt-3">
+          <div className="mt-4">
             <Meter
               pct={reading.checkpointPct}
               label="Time elapsed until 6 Dec 2027"
               right={`${reading.checkpointPct.toFixed(0)}% of the wait`}
             />
           </div>
-        </div>
+        </Condition>
       </div>
 
-      <p className="mt-5 text-[11px] text-muted-foreground">
+      <p className="mt-8 text-[11px] text-muted-foreground">
         Source:{" "}
         <a
           className="underline decoration-primary/50 underline-offset-2 hover:text-foreground"
