@@ -2,6 +2,7 @@ import { HISTORY, type HistoryRow } from "@/lib/history";
 import {
   SIGMA,
   T_MODEL_START,
+  daysSinceGenesis,
   fairPriceUsd,
   residualZ,
   tFromIso,
@@ -249,6 +250,37 @@ export function readBreakLaw(rows: HistoryRow[] = HISTORY): BreakReading | null 
     beta: curve.beta,
     checkpointT,
     checkpointFairUsd: fairPriceUsd(checkpointT),
+    daysIntoCheckpoint: into,
+    checkpointPct: Math.min(100, (into / span) * 100),
+  };
+}
+
+/** Replace today's close with the live print so the watches move with the price. */
+export function withLiveSpot(
+  reading: BreakReading,
+  rows: HistoryRow[],
+  spotUsd: number,
+): BreakReading {
+  if (!(spotUsd > 0)) return reading;
+  const tNow = daysSinceGenesis();
+  const fairUsd = fairPriceUsd(tNow);
+  if (!(fairUsd > 0)) return reading;
+  const series = rows.filter((row) => row.usd > 0 && row.t >= T_MODEL_START && row.t < tNow);
+  series.push({ t: tNow, usd: spotUsd, cad: 0, xau: 0 });
+  const postT = tFromIso(POST_ISO) ?? tNow;
+  const span = Math.max(1, reading.checkpointT - postT);
+  const into = Math.min(span, Math.max(0, tNow - postT));
+  return {
+    ...reading,
+    t: tNow,
+    priceUsd: spotUsd,
+    fairUsd,
+    ratio: spotUsd / fairUsd,
+    z: residualZ(spotUsd, tNow),
+    oldFloorUsd: OLD_FLOOR_RATIO * fairUsd,
+    modelFloorUsd: fairUsd * 10 ** (MODEL_FLOOR_Z * SIGMA),
+    oldFloor: streakBelow(series, (t, usd) => usd < OLD_FLOOR_RATIO * fairPriceUsd(t)),
+    modelFloor: streakBelow(series, (t, usd) => usd < fairPriceUsd(t) * 10 ** (MODEL_FLOOR_Z * SIGMA)),
     daysIntoCheckpoint: into,
     checkpointPct: Math.min(100, (into / span) * 100),
   };
