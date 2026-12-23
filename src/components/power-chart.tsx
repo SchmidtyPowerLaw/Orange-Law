@@ -25,7 +25,8 @@ import { buyPopDelayMs, type PlotBuy } from "@/lib/purchases";
 import { eventSitsAbove, eventStroke, type PlotEvent } from "@/lib/events";
 import { cn } from "@/lib/utils";
 import { colorAtZ, quantizeColor } from "@/lib/band-color";
-import { assetMeta, assetSeries, indexAssetToBitcoin, totalReturn, type AssetId } from "@/lib/compare";
+import { assetMeta, indexAssetToBitcoin, totalReturn, type AssetId, type AssetPoint } from "@/lib/compare";
+import { mergeLiveAsset } from "@/lib/compare-live";
 import { futurePricePath } from "@/lib/future-path";
 import { HISTORY_STILL_FADE_MS, HISTORY_STILL_SHRINK_MS, lerpRect, pathAppearMs, reelState, stillHeroMs, stillShrinkU } from "@/lib/history-reel";
 
@@ -64,6 +65,7 @@ type Props = {
   showFuture?: boolean;
   buyEvents?: PlotEvent[];
   compareIds?: AssetId[];
+  compareTails?: { id: AssetId; points: AssetPoint[] }[];
   historyPlay?: boolean;
   historyEvents?: PlotEvent[];
 };
@@ -731,6 +733,7 @@ export function PowerChart({
   showFuture = false,
   buyEvents = [],
   compareIds = [],
+  compareTails = [],
   historyPlay = false,
   historyEvents = [],
 }: Props) {
@@ -853,7 +856,7 @@ export function PowerChart({
     const indexed = compareIds.map((id) => {
       const meta = assetMeta(id);
       const points = indexAssetToBitcoin(
-        assetSeries(id),
+        mergeLiveAsset(id, compareTails.find((tail) => tail.id === id)?.points),
         tMin,
         tMax,
         (t) => priceAtDay(rows, t, currency, liveXau, liveFx),
@@ -1030,7 +1033,7 @@ export function PowerChart({
         angle: floorAngle,
       },
     };
-  }, [box, rows, currency, liveFx, liveXau, range, zoom, events, showEvents, showFuture, buyEvents, showBuys, compareIds, historyPlay]);
+  }, [box, rows, currency, liveFx, liveXau, range, zoom, events, showEvents, showFuture, buyEvents, showBuys, compareIds, compareTails, historyPlay]);
 
   windowRef.current = geo ? { tMin: geo.tMin, tMax: geo.tMax } : windowRef.current;
   boundsRef.current = geo ? geo.abs : boundsRef.current;
