@@ -41,6 +41,7 @@ import {
 } from "@/lib/history";
 import { getLiveQuote } from "@/lib/quote";
 import { getLiveSpx } from "@/lib/spx-live";
+import { getLiveCompare, type CompareTail } from "@/lib/compare-live";
 import { guessDisplayCurrency } from "@/lib/geo-currency";
 import { useLiveTick, withLiveTick } from "@/lib/live-btc";
 import { useSettings } from "@/lib/settings";
@@ -56,12 +57,13 @@ import { plotBuyExtremes, plotEvents, plotFutureEvents, plotHistoryEvents } from
 
 export const Route = createFileRoute("/")({
   loader: async () => {
-    const [quote, geoCurrency, spx] = await Promise.all([
+    const [quote, geoCurrency, spx, compare] = await Promise.all([
       getLiveQuote().catch(() => null),
       guessDisplayCurrency().catch(() => null),
       getLiveSpx().catch(() => [] as { t: number; usd: number }[]),
+      getLiveCompare().catch(() => [] as CompareTail[]),
     ]);
-    return { quote, geoCurrency, spx };
+    return { quote, geoCurrency, spx, compare };
   },
   component: Home,
 });
@@ -88,6 +90,7 @@ function Home() {
   }, [loaded.geoCurrency, applyGeoCurrency]);
 
   const [quote, setQuote] = useState<LiveQuote | null>(loaded.quote);
+  const [compareTails, setCompareTails] = useState<CompareTail[]>(loaded.compare ?? []);
   const liveTick = useLiveTick();
   const chartTick = useRef(0);
   const [selA, setSelA] = useState<SpanPoint | null>(null);
@@ -110,6 +113,25 @@ function Home() {
     };
     void load();
     const id = window.setInterval(() => void load(), 60_000);
+    return () => {
+      alive = false;
+      window.clearInterval(id);
+    };
+  }, []);
+
+  useEffect(() => {
+    let alive = true;
+    const load = async () => {
+      try {
+        const next = await getLiveCompare();
+        if (alive && next.length > 0) setCompareTails(next);
+      } catch {
+        /* keep the last comparison tail */
+      }
+    };
+    const id = window.setInterval(() => {
+      if (document.visibilityState === "visible") void load();
+    }, 120_000);
     return () => {
       alive = false;
       window.clearInterval(id);
@@ -513,6 +535,7 @@ function Home() {
             showFuture={showFuture}
             buyEvents={buyEvents}
             compareIds={compareIds}
+            compareTails={compareTails}
             historyPlay={historyPlay}
             historyEvents={historyEvents}
           />
